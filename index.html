@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<script>
+  /* Theme vor dem ersten Paint setzen (kein Flackern). Modus: 'light' | 'dark' | 'auto'. */
+  (function () {
+    try {
+      var p = localStorage.getItem('flugzeitenrechner.theme.v1') || 'auto';
+      var dark = p === 'dark' || (p !== 'light' &&
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      var t = dark ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) {}
+  })();
+</script>
+<title>Flugzeitenrechner</title>
+<style>
+/* ===========================================================================
+   1. Design-Tokens
+   ===========================================================================*/
+:root {
+  /* 1.1 Typografie */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", "Menlo", Consolas, monospace;
+
+  --text-largetitle: 2.125rem;
+  --text-title2:     1.375rem;
+  --text-title3:     1.25rem;
+  --text-body:       1.0625rem;
+  --text-callout:    1rem;
+  --text-subhead:    0.9375rem;
+  --text-footnote:   0.8125rem;
+  --text-caption:    0.75rem;
+
+  --fw-regular: 400;
+  --fw-medium:  510;
+  --fw-semibold:590;
+  --fw-bold:    700;
+
+  --lh-tight: 1.15;
+  --lh-base:  1.4;
+
+  /* 1.2 Farben (Light) */
+  --accent:        #007AFF;
+  --accent-hover:  #0A6FE0;
+  --accent-active: #0860C4;
+  --accent-tint:   rgba(0,122,255,0.12);
+
+  --bg-base:       #F2F2F7;
+  --bg-surface:    #FFFFFF;
+  --bg-surface-2:  #F2F2F7;
+  --bg-input:      #FFFFFF;
+  --bg-input-2:    #EFEFF4;
+
+  --text-primary:   #1C1C1E;
+  --text-secondary: #3C3C43;
+  --text-secondary-op: rgba(60,60,67,0.60);
+  --text-tertiary-op:  rgba(60,60,67,0.30);
+  --text-on-accent: #FFFFFF;
+
+  --separator:      rgba(60,60,67,0.18);
+  --separator-opaque:#C6C6C8;
+  --border-input:   rgba(60,60,67,0.22);
+
+  --red:    #FF3B30;
+  --green:  #34C759;
+  --orange: #FF9500;
+  --red-tint: rgba(255,59,48,0.10);
+  --orange-tint: rgba(255,149,0,0.12);
+
+  --day:   #FFCC00;
+  --night: #3A3A5C;
+  --day-grad-a:   #FFD60A;
+  --day-grad-b:   #FF9F0A;
+  --night-grad-a: #2C2C54;
+  --night-grad-b: #1C1C3A;
+
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-pop:  0 4px 24px rgba(0,0,0,0.12);
+  --shadow-seg:  0 1px 3px rgba(0,0,0,0.10);
+
+  --focus-ring: 0 0 0 4px rgba(0,122,255,0.30);
+
+  /* 1.3 Abstaende, Radien, Groessen */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-7: 32px; --sp-8: 40px; --sp-9: 48px;
+
+  --r-sm:  8px;
+  --r-md:  12px;
+  --r-lg:  16px;
+  --r-xl:  22px;
+  --r-full:9999px;
+
+  --tap-min:   44px;
+  --h-input:   48px;
+  --h-button:  48px;
+  --h-segment: 36px;
+  --h-row:     52px;
+
+  --maxw-content: 760px;
+  --card-pad:     var(--sp-5);
+  --gap-card:     var(--sp-4);
+
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --t-fast: 120ms; --t-base: 200ms;
+}
+
+@media (min-width: 768px) {
+  :root { --card-pad: var(--sp-6); }
+}
+
+:root[data-theme="dark"] {
+    --accent:        #0A84FF;
+    --accent-hover:  #3393FF;
+    --accent-active: #0A6FE0;
+    --accent-tint:   rgba(10,132,255,0.20);
+
+    --bg-base:       #000000;
+    --bg-surface:    #1C1C1E;
+    --bg-surface-2:  #2C2C2E;
+    --bg-input:      #1C1C1E;
+    --bg-input-2:    #2C2C2E;
+
+    --text-primary:   #FFFFFF;
+    --text-secondary: #EBEBF5;
+    --text-secondary-op: rgba(235,235,245,0.60);
+    --text-tertiary-op:  rgba(235,235,245,0.30);
+    --text-on-accent: #FFFFFF;
+
+    --separator:      rgba(84,84,88,0.40);
+    --separator-opaque:#38383A;
+    --border-input:   rgba(84,84,88,0.55);
+
+    --red:    #FF453A;
+    --green:  #30D158;
+    --orange: #FF9F0A;
+    --red-tint: rgba(255,69,58,0.14);
+    --orange-tint: rgba(255,159,10,0.16);
+
+    --day:   #FFD60A;
+    --night: #5E5CE6;
+    --night-grad-a: #3A3A6E;
+    --night-grad-b: #29294A;
+
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.30), 0 8px 28px rgba(0,0,0,0.50);
+    --shadow-pop:  0 8px 32px rgba(0,0,0,0.60);
+    --shadow-seg:  0 1px 3px rgba(0,0,0,0.40);
+    --focus-ring:  0 0 0 4px rgba(10,132,255,0.45);
+}
+
+/* ===========================================================================
+   Reset / Basis
+   ===========================================================================*/
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--lh-base);
+  color: var(--text-primary);
+  background: var(--bg-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button { font-family: inherit; }
+input  { font-family: inherit; }
+
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Sichtbarer Fokusring nur bei Tastatur (focus-visible) */
+:focus { outline: none; }
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ===========================================================================
+   2. Gesamtlayout
+   ===========================================================================*/
+.page {
+  max-width: var(--maxw-content);
+  margin: 0 auto;
+  padding: var(--sp-5);
+  padding-top: max(var(--sp-6), env(safe-area-inset-top));
+  padding-bottom: max(var(--sp-8), env(safe-area-inset-bottom));
+  padding-left: max(var(--sp-5), env(safe-area-inset-left));
+  padding-right: max(var(--sp-5), env(safe-area-inset-right));
+}
+
+.page-header {
+  margin-bottom: var(--sp-5);
+  padding-inline: var(--sp-1);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.page-header__titles { flex: 1 1 auto; min-width: 0; }
+.theme-toggle {
+  flex: 0 0 auto;
+  align-self: center;
+  width: var(--h-segment);
+  height: var(--h-segment);
+  padding: 0;
+  border-radius: var(--r-full);
+  border: 0.5px solid var(--separator);
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.theme-toggle:hover { background: var(--bg-input-2); color: var(--text-primary); }
+.theme-toggle__icon { display: block; }
+.page-header h1 {
+  margin: 0;
+  font-size: var(--text-title2);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.page-header h1 .plane { color: var(--accent); }
+.page-header p {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--text-subhead);
+  color: var(--text-secondary-op);
+}
+
+.card {
+  background: var(--bg-surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--card-pad);
+  margin-bottom: var(--gap-card);
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-title2);
+  font-weight: var(--fw-semibold);
+  margin: 0;
+}
+.card-title .ic { color: var(--accent); }
+.card-subtitle {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--text-footnote);
+  color: var(--text-secondary-op);
+}
+
+.footer {
+  text-align: center;
+  font-size: var(--text-footnote);
+  color: var(--text-secondary-op);
+  padding: var(--sp-4) var(--sp-2) var(--sp-2);
+}
+
+/* ===========================================================================
+   3. Flugrechner
+   ===========================================================================*/
+.flightcalc { margin-top: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); }
+
+.field-label {
+  display: block;
+  font-size: var(--text-subhead);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary-op);
+  margin-bottom: var(--sp-2);
+}
+
+/* 3.1 AirportField */
+.airport-field { position: relative; }
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-wrap .lead-icon {
+  position: absolute;
+  left: var(--sp-3);
+  font-size: var(--text-callout);
+  color: var(--text-secondary-op);
+  pointer-events: none;
+}
+.input-wrap .status-icon {
+  position: absolute;
+  right: var(--sp-3);
+  font-weight: var(--fw-bold);
+  pointer-events: none;
+}
+.status-icon.ok  { color: var(--green); }
+.status-icon.err { color: var(--red); }
+
+.icao-input {
+  width: 100%;
+  height: var(--h-input);
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: var(--r-sm);
+  padding: 0 var(--sp-7) 0 calc(var(--sp-3) + 22px);
+  font-size: var(--text-body);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  transition: border-color var(--t-fast) var(--ease);
+}
+.icao-input::placeholder { text-transform: none; letter-spacing: normal; font-family: var(--font-sans); color: var(--text-tertiary-op); }
+/* Namenseingabe: normale Schrift statt Code-Optik (Großbuchstaben/Mono) */
+.icao-input.name-mode { text-transform: none; letter-spacing: normal; font-family: var(--font-sans); }
+.airport-field.invalid .icao-input { border-color: var(--red); }
+
+.resolved-name {
+  min-height: 18px;
+  margin-top: var(--sp-2);
+  font-size: var(--text-footnote);
+  color: var(--text-secondary-op);
+}
+.resolved-name.error { color: var(--red); }
+
+/* Autocomplete-Dropdown */
+.suggestions {
+  position: absolute;
+  z-index: 50;
+  left: 0; right: 0;
+  top: calc(100% - 14px);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-pop);
+  border-radius: var(--r-md);
+  border: 0.5px solid var(--separator);
+  max-height: 320px;
+  overflow-y: auto;
+  display: none;
+  -webkit-overflow-scrolling: touch;
+}
+.suggestions.open { display: block; }
+.suggestion-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
+  cursor: pointer;
+  border-bottom: 0.5px solid var(--separator);
+}
+.suggestion-row:last-child { border-bottom: 0; }
+.suggestion-row.active { background: var(--accent-tint); }
+.suggestion-row .line1 {
+  font-family: var(--font-mono);
+  font-weight: var(--fw-semibold);
+  font-size: var(--text-callout);
+  display: flex; gap: var(--sp-2); align-items: baseline;
+}
+.suggestion-row .iata { color: var(--text-secondary-op); font-weight: var(--fw-regular); font-size: var(--text-footnote); }
+.suggestion-row .line2 { font-size: var(--text-footnote); color: var(--text-secondary-op); }
+.suggestion-row mark { background: transparent; color: var(--accent); font-weight: var(--fw-semibold); }
+
+/* 3.2 DateTime */
+.datetime-group { }
+.dt-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: var(--sp-3);
+}
+@media (max-width: 360px) {
+  .dt-grid { grid-template-columns: 1fr; }
+}
+.dt-grid .sub-label {
+  font-size: var(--text-caption);
+  color: var(--text-secondary-op);
+  margin-bottom: var(--sp-1);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.dt-input {
+  width: 100%;
+  height: var(--h-input);
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: var(--r-sm);
+  padding: 0 var(--sp-3);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  transition: border-color var(--t-fast) var(--ease);
+}
+.dt-input.invalid { border-color: var(--red); }
+
+/* 3.3 SegmentedControl */
+.seg {
+  display: inline-flex;
+  width: 100%;
+  background: var(--bg-surface-2);
+  border-radius: var(--r-sm);
+  padding: 2px;
+  height: var(--h-segment);
+}
+.seg__opt {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  font-size: var(--text-subhead);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary-op);
+  cursor: pointer;
+  transition: background var(--t-base) var(--ease), color var(--t-base) var(--ease);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seg__opt.is-active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-seg);
+}
+.seg-hint {
+  margin-top: var(--sp-2);
+  font-size: var(--text-footnote);
+  color: var(--text-secondary-op);
+}
+.seg-wrap { padding-block: var(--sp-1); }
+
+/* 3.5 Desktop-Grid */
+@media (min-width: 768px) {
+  .flightcalc__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-4) var(--sp-5);
+  }
+  .flightcalc__grid .full { grid-column: 1 / -1; }
+}
+
+/* ===========================================================================
+   4. ResultPanel
+   ===========================================================================*/
+.result-panel {
+  background: var(--bg-surface-2);
+  border-radius: var(--r-md);
+  padding: var(--sp-5);
+}
+
+.result-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 140px;
+  gap: var(--sp-2);
+}
+.result-empty .glyph { font-size: 40px; color: var(--text-tertiary-op); line-height: 1; }
+.result-empty p { margin: 0; font-size: var(--text-footnote); color: var(--text-secondary-op); max-width: 24ch; }
+
+.result-content { display: none; }
+.result-content.show { display: block; }
+.result-empty.hide { display: none; }
+
+/* Banner (Fehler) */
+.banner {
+  display: none;
+  align-items: center;
+  gap: var(--sp-2);
+  background: var(--red-tint);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+  font-size: var(--text-footnote);
+  color: var(--red);
+  margin-bottom: var(--sp-4);
+}
+.banner.show { display: flex; }
+.banner.warn { background: var(--orange-tint); color: var(--orange); }
+
+/* Kennzahlen */
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-4);
+}
+.metric-total { grid-column: 1 / -1; }
+.metrics .day-night-pair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+}
+@media (min-width: 480px) {
+  .metrics { grid-template-columns: repeat(3, 1fr); }
+  .metric-total { grid-column: auto; }
+  .metrics .day-night-pair { display: contents; }
+}
+
+.metric .m-label {
+  font-size: var(--text-caption);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-secondary-op);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.m-label .dot { width: 10px; height: 10px; border-radius: var(--r-full); display: inline-block; }
+.m-label .dot.day   { background: var(--day); }
+.m-label .dot.night { background: var(--night); }
+.metric .m-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+.metric-total .m-value { font-size: var(--text-largetitle); line-height: var(--lh-tight); }
+.metric-day .m-value, .metric-night .m-value { font-size: var(--text-title3); }
+.metric.dimmed .m-value { color: var(--text-tertiary-op); }
+
+/* 4.2 DayNightBar */
+.day-night-bar {
+  display: flex;
+  height: 12px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  margin: var(--sp-4) 0;
+  background: var(--night);
+}
+.dnb-day {
+  background: linear-gradient(90deg, var(--day-grad-a), var(--day-grad-b));
+  transition: width var(--t-base) var(--ease);
+}
+.dnb-night {
+  background: linear-gradient(90deg, var(--night-grad-a), var(--night-grad-b));
+  transition: width var(--t-base) var(--ease);
+}
+.dnb-day + .dnb-night { box-shadow: -1px 0 0 rgba(255,255,255,0.5); }
+
+/* ===========================================================================
+   5. Summen-Rechner
+   ===========================================================================*/
+.sum-rows { margin-top: var(--sp-3); }
+.time-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--h-row);
+  border-bottom: 1px solid var(--separator);
+  padding: var(--sp-2) 0;
+}
+.time-row:last-child { border-bottom: 0; }
+
+.hm-fields {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.hm-input {
+  width: 48px;
+  height: var(--tap-min);
+  text-align: center;
+  background: var(--bg-input-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  -moz-appearance: textfield;
+}
+.hm-input::-webkit-outer-spin-button,
+.hm-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.hm-input.invalid { border-color: var(--red); }
+.hm-colon { color: var(--text-secondary-op); font-family: var(--font-mono); }
+
+.label-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--tap-min);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 0 var(--sp-2);
+  font-size: var(--text-footnote);
+  color: var(--text-primary);
+}
+.label-input::placeholder { color: var(--text-tertiary-op); }
+.label-input:focus-visible { box-shadow: none; border-bottom-color: var(--accent); }
+
+.remove-btn {
+  flex: 0 0 auto;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 0;
+  background: transparent;
+  color: var(--red);
+  font-size: 22px;
+  cursor: pointer;
+  border-radius: var(--r-full);
+  line-height: 1;
+}
+.remove-btn:disabled { color: var(--text-tertiary-op); cursor: default; opacity: 0.5; }
+
+.sum-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.add-row-btn {
+  flex: 1 1 auto;
+  height: var(--h-button);
+  background: transparent;
+  border: 1px dashed var(--separator);
+  border-radius: var(--r-md);
+  color: var(--accent);
+  font-size: var(--text-callout);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+.import-wrap { position: relative; flex: 1 1 auto; }
+.import-btn {
+  width: 100%;
+  height: var(--h-button);
+  background: var(--accent-tint);
+  border: 0;
+  border-radius: var(--r-xl);
+  color: var(--accent);
+  font-size: var(--text-callout);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+.import-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.import-menu {
+  position: absolute;
+  z-index: 60;
+  bottom: calc(100% + var(--sp-2));
+  left: 0; right: 0;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-pop);
+  border-radius: var(--r-md);
+  border: 0.5px solid var(--separator);
+  overflow: hidden;
+  display: none;
+}
+.import-menu.open { display: block; }
+.import-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: var(--sp-3);
+  min-height: var(--tap-min);
+  font-size: var(--text-callout);
+  color: var(--text-primary);
+  cursor: pointer;
+  border-bottom: 0.5px solid var(--separator);
+}
+.import-menu button:last-child { border-bottom: 0; }
+.import-menu button:hover { background: var(--accent-tint); }
+
+/* 5.3 SumFooter */
+.sum-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--separator);
+  background: var(--bg-surface);
+}
+.sum-footer .s-label { font-size: var(--text-subhead); color: var(--text-secondary-op); }
+.sum-footer .s-value {
+  font-size: var(--text-title2);
+  font-weight: var(--fw-bold);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.sum-footer .s-value.zero { color: var(--text-secondary-op); }
+
+/* ===========================================================================
+   5.4 Logbuch
+   ===========================================================================*/
+.lb-toolbar { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.lb-btn {
+  height: var(--h-button); padding: 0 var(--sp-4);
+  background: var(--bg-input-2); border: 0; border-radius: var(--r-md);
+  color: var(--text-primary); font-size: var(--text-subhead); font-weight: var(--fw-medium);
+  font-family: var(--font-sans); cursor: pointer;
+  transition: background var(--t-fast) var(--ease), filter var(--t-fast) var(--ease);
+}
+.lb-btn:hover { background: var(--separator); }
+.lb-btn-primary { background: var(--accent-tint); color: var(--accent); font-weight: var(--fw-semibold); }
+.lb-btn-primary:hover { background: var(--accent-tint); filter: brightness(0.96); }
+.lb-btn-danger { color: var(--red); }
+.lb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.result-add-btn { width: 100%; margin-top: var(--sp-4); border-radius: var(--r-xl); }
+
+.lb-empty { color: var(--text-secondary-op); font-size: var(--text-footnote); text-align: center; padding: var(--sp-5) var(--sp-3); line-height: var(--lh-base); }
+
+.lb-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.lb-item {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center;
+  gap: var(--sp-1) var(--sp-3); padding: var(--sp-3);
+  background: var(--bg-input-2); border-radius: var(--r-md);
+}
+.lb-item-main { min-width: 0; }
+.lb-item-l1 { font-weight: var(--fw-semibold); font-size: var(--text-callout); display: flex; gap: var(--sp-2); align-items: baseline; flex-wrap: wrap; }
+.lb-item-route { font-family: var(--font-mono); }
+.lb-item-l2 { font-size: var(--text-footnote); color: var(--text-secondary-op); margin-top: 2px; word-break: break-word; }
+.lb-badge { font-size: var(--text-caption); font-weight: var(--fw-medium); padding: 1px 7px; border-radius: var(--r-full); background: var(--accent-tint); color: var(--accent); }
+.lb-badge.manual { background: var(--orange-tint); color: var(--orange); }
+.lb-item-times { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lb-item-times .t-total { font-weight: var(--fw-bold); font-size: var(--text-callout); }
+.lb-item-times .t-dn { font-size: var(--text-caption); color: var(--text-secondary-op); }
+.lb-item-actions { display: flex; gap: 2px; }
+.lb-icon-btn { width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; border-radius: var(--r-full); font-size: 15px; color: var(--text-secondary-op); transition: background var(--t-fast) var(--ease); }
+.lb-icon-btn:hover { background: var(--separator); color: var(--text-primary); }
+.lb-icon-btn.del:hover { color: var(--red); }
+
+.lb-totals { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); justify-content: flex-end; align-items: baseline; margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--separator); }
+.lb-tot { display: flex; gap: var(--sp-2); align-items: baseline; }
+.lb-tot-l { font-size: var(--text-footnote); color: var(--text-secondary-op); display: inline-flex; align-items: center; gap: 4px; }
+.lb-tot-v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: var(--fw-bold); font-size: var(--text-title3); }
+
+/* Modal */
+.lb-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: rgba(0,0,0,0.40); }
+.lb-overlay[hidden] { display: none; }
+.lb-modal { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; background: var(--bg-surface); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); padding: var(--card-pad); }
+.lb-modal h3 { font-size: var(--text-title3); font-weight: var(--fw-bold); margin-bottom: var(--sp-4); }
+.lb-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.lb-form .full { grid-column: 1 / -1; }
+.lb-field { display: flex; flex-direction: column; gap: var(--sp-1); }
+.lb-field label { font-size: var(--text-footnote); color: var(--text-secondary-op); }
+.lb-input { height: var(--h-input); padding: 0 var(--sp-3); background: var(--bg-input); border: 1px solid var(--border-input); border-radius: var(--r-sm); font-size: var(--text-body); font-family: var(--font-sans); color: var(--text-primary); width: 100%; }
+.lb-input.num { font-family: var(--font-mono); }
+.lb-modal-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-5); }
+.lb-modal-msg { font-size: var(--text-callout); color: var(--text-secondary); margin-bottom: var(--sp-4); line-height: var(--lh-base); }
+
+@media (max-width: 540px) {
+  .lb-form { grid-template-columns: 1fr; }
+  .lb-item { grid-template-columns: 1fr auto; }
+  .lb-item-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+/* ===========================================================================
+   6.4 Reduced motion
+   ===========================================================================*/
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+  <!-- PageHeader -->
+  <header class="page-header">
+    <div class="page-header__titles">
+      <h1><span class="plane" aria-hidden="true">&#9992;&#65038;</span> Flugzeitenrechner</h1>
+      <p>Flugdauer &amp; Tag/Nacht-Anteil berechnen</p>
+    </div>
+    <button type="button" class="theme-toggle" id="themeToggle" title="Farbschema" aria-label="Farbschema umschalten">
+      <span class="theme-toggle__icon" id="themeToggleIcon" aria-hidden="true">&#9680;</span>
+    </button>
+  </header>
+
+  <!-- ===================== Card: Flugrechner ===================== -->
+  <section class="card" aria-labelledby="fc-title">
+    <h2 class="card-title" id="fc-title"><span class="ic" aria-hidden="true">&#9992;&#65038;</span> Flugrechner</h2>
+
+    <div class="flightcalc">
+      <div class="flightcalc__grid">
+
+        <!-- Abflug-Airport -->
+        <div class="airport-field" id="depField">
+          <label class="field-label" for="depIcao">Abflug (ICAO oder Name)</label>
+          <div class="input-wrap">
+            <span class="lead-icon" aria-hidden="true">&#128269;</span>
+            <input class="icao-input" id="depIcao" type="text" inputmode="text"
+                   autocapitalize="off" spellcheck="false" autocomplete="off"
+                   maxlength="40" placeholder="ICAO oder Name, z. B. Frankfurt"
+                   role="combobox" aria-expanded="false" aria-autocomplete="list"
+                   aria-controls="depSug" aria-describedby="depName">
+            <span class="status-icon" id="depStatus" aria-hidden="true"></span>
+          </div>
+          <div class="suggestions" id="depSug" role="listbox" aria-label="Vorschlaege Abflug"></div>
+          <div class="resolved-name" id="depName" aria-live="polite"></div>
+        </div>
+
+        <!-- Ziel-Airport -->
+        <div class="airport-field" id="arrField">
+          <label class="field-label" for="arrIcao">Ziel (ICAO oder Name)</label>
+          <div class="input-wrap">
+            <span class="lead-icon" aria-hidden="true">&#128269;</span>
+            <input class="icao-input" id="arrIcao" type="text" inputmode="text"
+                   autocapitalize="off" spellcheck="false" autocomplete="off"
+                   maxlength="40" placeholder="ICAO oder Name, z. B. Kennedy"
+                   role="combobox" aria-expanded="false" aria-autocomplete="list"
+                   aria-controls="arrSug" aria-describedby="arrName">
+            <span class="status-icon" id="arrStatus" aria-hidden="true"></span>
+          </div>
+          <div class="suggestions" id="arrSug" role="listbox" aria-label="Vorschlaege Ziel"></div>
+          <div class="resolved-name" id="arrName" aria-live="polite"></div>
+        </div>
+
+        <!-- Abflug Datum/Zeit -->
+        <div class="datetime-group">
+          <span class="field-label" id="depDtLabel">Abflug</span>
+          <div class="dt-grid" role="group" aria-labelledby="depDtLabel">
+            <div>
+              <div class="sub-label">Datum</div>
+              <input class="dt-input" id="depDate" type="date" aria-label="Abflugdatum">
+            </div>
+            <div>
+              <div class="sub-label">Uhrzeit</div>
+              <input class="dt-input" id="depTime" type="time" step="60" aria-label="Abflugzeit">
+            </div>
+          </div>
+        </div>
+
+        <!-- Ankunft Datum/Zeit -->
+        <div class="datetime-group">
+          <span class="field-label" id="arrDtLabel">Ankunft</span>
+          <div class="dt-grid" role="group" aria-labelledby="arrDtLabel">
+            <div>
+              <div class="sub-label">Datum</div>
+              <input class="dt-input" id="arrDate" type="date" aria-label="Ankunftsdatum">
+            </div>
+            <div>
+              <div class="sub-label">Uhrzeit</div>
+              <input class="dt-input" id="arrTime" type="time" step="60" aria-label="Ankunftszeit">
+            </div>
+          </div>
+        </div>
+
+        <!-- Segmented A: Zeitbezug -->
+        <div class="full seg-wrap">
+          <span class="field-label" id="tzModeLabel">Zeitbezug</span>
+          <div class="seg" role="radiogroup" aria-labelledby="tzModeLabel" id="tzMode">
+            <button type="button" role="radio" aria-checked="true"  class="seg__opt is-active" data-val="local">Lokalzeit</button>
+            <button type="button" role="radio" aria-checked="false" class="seg__opt" data-val="utc">UTC</button>
+          </div>
+        </div>
+
+        <!-- Segmented B: Nacht-Definition -->
+        <div class="full seg-wrap">
+          <span class="field-label" id="nightDefLabel">Nacht-Definition</span>
+          <div class="seg" role="radiogroup" aria-labelledby="nightDefLabel" id="nightDef">
+            <button type="button" role="radio" aria-checked="true"  class="seg__opt is-active" data-val="civil">B&uuml;rgerl. D&auml;mmerung</button>
+            <button type="button" role="radio" aria-checked="false" class="seg__opt" data-val="sunset">Sonnenuntergang</button>
+          </div>
+          <p class="seg-hint" id="nightHint">B&uuml;rgerliche D&auml;mmerung: Sonne bis 6&deg; unter dem Horizont z&auml;hlt als Tag.</p>
+        </div>
+
+      </div><!-- /grid -->
+
+      <!-- ResultPanel -->
+      <div class="result-panel" aria-live="polite">
+        <div class="result-empty" id="resultEmpty">
+          <div class="glyph" aria-hidden="true">&#9992;&#65038;</div>
+          <p>Flugh&auml;fen und Zeiten eingeben, um die Flugdauer zu berechnen.</p>
+        </div>
+
+        <div class="result-content" id="resultContent">
+          <div class="banner" id="banner" role="alert"></div>
+          <div class="metrics">
+            <div class="metric metric-total" id="mTotal">
+              <div class="m-label">Gesamtflugzeit</div>
+              <div class="m-value num" id="vTotal">--:--</div>
+            </div>
+            <div class="day-night-pair">
+              <div class="metric metric-day" id="mDay">
+                <div class="m-label"><span class="dot day"></span>Tag</div>
+                <div class="m-value num" id="vDay">--:--</div>
+              </div>
+              <div class="metric metric-night" id="mNight">
+                <div class="m-label"><span class="dot night"></span>Nacht</div>
+                <div class="m-value num" id="vNight">--:--</div>
+              </div>
+            </div>
+          </div>
+          <div class="day-night-bar" id="dnBar" role="img" aria-label="Tag/Nacht-Verteilung">
+            <div class="dnb-day"   id="dnbDay"   style="width:50%"></div>
+            <div class="dnb-night" id="dnbNight" style="width:50%"></div>
+          </div>
+          <button type="button" class="lb-btn lb-btn-primary result-add-btn" id="toLogbook" disabled>
+            <span aria-hidden="true">&#43;</span> Ins Logbuch &uuml;bernehmen
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== Card: Logbuch ===================== -->
+  <section class="card" aria-labelledby="lb-title">
+    <h2 class="card-title" id="lb-title"><span class="ic" aria-hidden="true">&#128214;</span> Logbuch</h2>
+    <p class="card-subtitle">Gespeicherte Fl&uuml;ge und manuelle Eintr&auml;ge &mdash; automatisch lokal gespeichert.</p>
+
+    <div class="lb-toolbar">
+      <button type="button" class="lb-btn lb-btn-primary" id="lbAddManual"><span aria-hidden="true">&#43;</span> Manueller Eintrag</button>
+      <button type="button" class="lb-btn" id="lbExportJson">Export JSON</button>
+      <button type="button" class="lb-btn" id="lbExportCsv">Export CSV</button>
+      <button type="button" class="lb-btn" id="lbImport">Import &hellip;</button>
+      <button type="button" class="lb-btn lb-btn-danger" id="lbClear">Alles l&ouml;schen</button>
+      <input type="file" id="lbFile" accept=".json,application/json" hidden>
+    </div>
+
+    <div class="banner" id="lbSaveError" role="alert"></div>
+
+    <div class="lb-list" id="lbList"></div>
+    <p class="lb-empty" id="lbEmpty">Noch keine Eintr&auml;ge. Berechne oben einen Flug und &bdquo;Ins Logbuch &uuml;bernehmen&ldquo; &mdash; oder f&uuml;ge einen manuellen Eintrag hinzu.</p>
+
+    <div class="lb-totals" id="lbTotals" aria-live="polite">
+      <div class="lb-tot"><span class="lb-tot-l">&#931; Gesamt</span><span class="lb-tot-v num" id="lbTotTotal">00:00</span></div>
+      <div class="lb-tot"><span class="lb-tot-l"><span class="dot day"></span>Tag</span><span class="lb-tot-v num" id="lbTotDay">00:00</span></div>
+      <div class="lb-tot"><span class="lb-tot-l"><span class="dot night"></span>Nacht</span><span class="lb-tot-v num" id="lbTotNight">00:00</span></div>
+      <div class="lb-tot"><span class="lb-tot-l">Ldg T/N</span><span class="lb-tot-v num" id="lbTotLdg">0 / 0</span></div>
+    </div>
+  </section>
+
+  <p class="footer">Lokal gespeichert (nur auf diesem Ger&auml;t/Browser). F&uuml;r Backup &amp; Transfer: Export/Import.</p>
+
+</main>
+
+<!-- Modal-Overlay: Eintrag hinzuf&uuml;gen/bearbeiten + R&uuml;ckfragen -->
+<div class="lb-overlay" id="lbOverlay" hidden>
+  <div class="lb-modal" role="dialog" aria-modal="true" aria-labelledby="lbModalTitle" id="lbModal"></div>
+</div>
+
+<!-- Datenvertraege + Logik (alle im selben Ordner; nur <script src>, kein fetch) -->
+<script src="airports.js"></script>
+<script src="tz.js"></script>
+<script src="flighttime.js"></script>
+<script>
+/* ===========================================================================
+   App-Logik (UI). Greift auf window.AIRPORTS, tzlookup(), window.FlightTime zu.
+   ===========================================================================*/
+(function () {
+  'use strict';
+
+  var AIRPORTS = window.AIRPORTS || {};
+  var FT = window.FlightTime;
+
+  // ---- Hilfsfunktionen -----------------------------------------------------
+  function $(id) { return document.getElementById(id); }
+
+  // HH:MM aus Minuten (gerundet auf ganze Minuten). Erlaubt > 24 h.
+  function fmtHHMM(min) {
+    var total = Math.round(min);
+    var sign = total < 0 ? '-' : '';
+    total = Math.abs(total);
+    var h = Math.floor(total / 60);
+    var m = total % 60;
+    return sign + pad2(h) + ':' + pad2(m);
+  }
+  function pad2(n) { n = Math.floor(n); return (n < 10 ? '0' : '') + n; }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* -------------------------------------------------------------------------
+     Zeitzonen-Umrechnung: Wanduhrzeit (Ortszeit einer IANA-Zone) -> UTC-ms.
+     Nutzt Intl.DateTimeFormat um den UTC-Offset zum konkreten Zeitpunkt
+     (inkl. DST) zu bestimmen. Iterativ stabil (2 Schritte reichen, da der
+     Offset sich nur an DST-Grenzen aendert).
+     ------------------------------------------------------------------------- */
+  function tzPartsToObj(parts) {
+    var o = {};
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].type !== 'literal') { o[parts[i].type] = parts[i].value; }
+    }
+    return o;
+  }
+
+  // Offset (ms) der Zone fuer einen gegebenen UTC-Zeitpunkt: lokal - UTC.
+  function getOffsetMs(timeZone, utcMs) {
+    var dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: timeZone, hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    var p = tzPartsToObj(dtf.formatToParts(new Date(utcMs)));
+    // Lese die Wanduhrzeit in dieser Zone als waere sie UTC -> asUTC.
+    var asUTC = Date.UTC(
+      parseInt(p.year, 10), parseInt(p.month, 10) - 1, parseInt(p.day, 10),
+      parseInt(p.hour, 10), parseInt(p.minute, 10), parseInt(p.second, 10)
+    );
+    return asUTC - utcMs;
+  }
+
+  // Wanduhrzeit (Felder in der Zone) -> echtes UTC-ms.
+  function wallTimeToUtcMs(timeZone, y, mo, d, h, mi) {
+    // erster Schaetzer: behandle die Felder als UTC
+    var guessUtc = Date.UTC(y, mo - 1, d, h, mi, 0);
+    var off = getOffsetMs(timeZone, guessUtc);
+    var utc = guessUtc - off;
+    // einmal nachkorrigieren (faengt DST-Grenzfaelle ab)
+    var off2 = getOffsetMs(timeZone, utc);
+    if (off2 !== off) { utc = guessUtc - off2; }
+    return utc;
+  }
+
+  // Datum-/Zeitstring (YYYY-MM-DD, HH:MM) parsen -> Felder.
+  function parseDateTime(dateStr, timeStr) {
+    if (!dateStr || !timeStr) { return null; }
+    var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+    var tm = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
+    if (!dm || !tm) { return null; }
+    return {
+      y: +dm[1], mo: +dm[2], d: +dm[3],
+      h: +tm[1], mi: +tm[2]
+    };
+  }
+
+  /* =========================================================================
+     A) Flugrechner
+     ========================================================================= */
+
+  // --- Flughafen-Suche / Index ---------------------------------------------
+  // window.AIRPORTS: ICAO -> [lat, lon, name].
+  var icaoKeys = Object.keys(AIRPORTS);
+
+  // Vorab: Namen großschreiben (statt bei jedem Tastendruck für ~44k Einträge) und
+  // IATA-Index (3-Letter -> bestes ICAO-Record nach Rang) für Direkteingabe von IATA-Codes.
+  var nameUpper = new Array(icaoKeys.length);
+  var iataIndex = {};
+  for (var __i = 0; __i < icaoKeys.length; __i++) {
+    var __r = AIRPORTS[icaoKeys[__i]];
+    nameUpper[__i] = (__r[2] || '').toUpperCase();
+    var __ia = __r[4];
+    if (__ia) {
+      var __rk = (__r[3] != null) ? __r[3] : 5;
+      if (!iataIndex[__ia] || __rk < iataIndex[__ia].rank) {
+        iataIndex[__ia] = { icao: icaoKeys[__i], lat: __r[0], lon: __r[1], name: __r[2], rank: __rk };
+      }
+    }
+  }
+
+  // Liefert {icao, lat, lon, name} oder null.
+  function resolveIcao(code) {
+    if (!code) { return null; }
+    var key = code.toUpperCase();
+    var rec = AIRPORTS[key];
+    if (!rec) { return null; }
+    return { icao: key, lat: rec[0], lon: rec[1], name: rec[2] };
+  }
+
+  // Liefert {icao, lat, lon, name} fuer ICAO ODER (3-stellig) IATA-Code, sonst null.
+  function resolveCode(code) {
+    var r = resolveIcao(code);
+    if (r) { return r; }
+    var key = (code || '').toUpperCase();
+    if (/^[A-Z]{3}$/.test(key) && iataIndex[key]) {
+      var h = iataIndex[key];
+      return { icao: h.icao, lat: h.lat, lon: h.lon, name: h.name };
+    }
+    return null;
+  }
+
+  // Prueft, ob ein Wort im Namen mit q beginnt (Wortgrenze: Start, Leerzeichen, / oder -).
+  function wordStart(name, q) {
+    var idx = name.indexOf(q);
+    while (idx >= 0) {
+      if (idx === 0 || ' /-'.indexOf(name.charAt(idx - 1)) >= 0) { return true; }
+      idx = name.indexOf(q, idx + 1);
+    }
+    return false;
+  }
+
+  // Autocomplete: sucht in ICAO, IATA und Flughafenname.
+  // Ranking (kleiner = besser): exakte ICAO/IATA > Anfangstreffer > Wortanfang > Teiltreffer;
+  // bei Gleichstand große Airports zuerst (rank), dann kuerzerer Name, dann alphabetisch.
+  function searchAirports(query, limit) {
+    var q = query.toUpperCase().trim();
+    if (q.length < 2) { return []; }
+    var res = [];
+    for (var i = 0; i < icaoKeys.length; i++) {
+      var icao = icaoKeys[i];
+      var rec = AIRPORTS[icao];
+      var nameU = nameUpper[i];
+      var rank = (rec[3] != null) ? rec[3] : 5;
+      var iata = rec[4] || '';
+      var s = -1;
+      if (icao === q) { s = 0; }
+      else if (iata && iata === q) { s = 1; }
+      else if (icao.indexOf(q) === 0) { s = 2; }
+      else if (iata && iata.indexOf(q) === 0) { s = 3; }
+      else if (nameU.indexOf(q) === 0 || wordStart(nameU, q)) { s = 4; }  // Name-/Wortanfang -> dann nach Größe (rank)
+      else if (nameU.indexOf(q) >= 0) { s = 5; }                          // Name-Teiltreffer
+      else if (icao.indexOf(q) > 0) { s = 6; }                            // ICAO-Teiltreffer
+      if (s >= 0) {
+        res.push({ icao: icao, lat: rec[0], lon: rec[1], name: rec[2], iata: iata, _s: s, _r: rank });
+      }
+    }
+    res.sort(function (a, b) {
+      if (a._s !== b._s) { return a._s - b._s; }
+      if (a._r !== b._r) { return a._r - b._r; }
+      if (a.name.length !== b.name.length) { return a.name.length - b.name.length; }
+      return a.icao < b.icao ? -1 : 1;
+    });
+    return res.slice(0, limit).map(function (x) {
+      return { icao: x.icao, lat: x.lat, lon: x.lon, name: x.name, iata: x.iata };
+    });
+  }
+
+  function highlight(text, query) {
+    var q = query.trim();
+    if (!q) { return escapeHtml(text); }
+    var idx = text.toUpperCase().indexOf(q.toUpperCase());
+    if (idx < 0) { return escapeHtml(text); }
+    return escapeHtml(text.slice(0, idx))
+         + '<mark>' + escapeHtml(text.slice(idx, idx + q.length)) + '</mark>'
+         + escapeHtml(text.slice(idx + q.length));
+  }
+
+  // --- AirportField-Komponente ---------------------------------------------
+  function AirportField(prefix) {
+    var input   = $(prefix + 'Icao');
+    var status  = $(prefix + 'Status');
+    var nameEl  = $(prefix + 'Name');
+    var sugBox  = $(prefix + 'Sug');
+    var fieldEl = $(prefix + 'Field');
+
+    var self = {
+      resolved: null,     // {icao,lat,lon,name} oder null
+      activeIdx: -1,
+      items: []
+    };
+    var searchTimer = null;   // entprellte Vorschlagssuche
+    var blurTimer   = null;   // verzoegertes Schliessen bei blur
+
+    function setStatus(state) {
+      // state: 'ok' | 'err' | 'none'
+      status.className = 'status-icon' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '');
+      status.textContent = state === 'ok' ? '✓' : state === 'err' ? '!' : '';
+      fieldEl.classList.toggle('invalid', state === 'err');
+    }
+
+    function closeSug() {
+      if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+      sugBox.classList.remove('open');
+      sugBox.innerHTML = '';
+      self.items = [];
+      self.activeIdx = -1;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    function renderSug(items, query) {
+      self.items = items;
+      self.activeIdx = -1;
+      if (!items.length) { closeSug(); return; }
+      var html = '';
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var l1 = highlight(it.icao, query)
+               + (it.iata ? ' <span class="iata">' + highlight(it.iata, query) + '</span>' : '');
+        html += '<div class="suggestion-row" role="option" id="' + sugBox.id + '_opt' + i + '" data-idx="' + i + '">'
+              + '<div class="line1">' + l1 + '</div>'
+              + '<div class="line2">' + highlight(it.name, query) + '</div>'
+              + '</div>';
+      }
+      sugBox.innerHTML = html;
+      sugBox.classList.add('open');
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    function setActive(idx) {
+      var rows = sugBox.querySelectorAll('.suggestion-row');
+      for (var i = 0; i < rows.length; i++) { rows[i].classList.remove('active'); }
+      if (idx >= 0 && idx < rows.length) {
+        rows[idx].classList.add('active');
+        rows[idx].scrollIntoView({ block: 'nearest' });
+        input.setAttribute('aria-activedescendant', rows[idx].id);
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
+      self.activeIdx = idx;
+    }
+
+    function pick(item) {
+      if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+      input.value = item.icao;
+      input.classList.remove('name-mode');
+      self.resolved = item;
+      nameEl.textContent = item.name;
+      nameEl.classList.remove('error');
+      setStatus('ok');
+      closeSug();
+      onChange();
+    }
+
+    function updateResolved() {
+      var raw = input.value.trim();
+      // "Code-artig" = bis 4 Zeichen ohne Leerzeichen -> als ICAO behandeln (und großschreiben).
+      var isCodeLike = /^[A-Za-z0-9]{1,4}$/.test(raw);
+      if (isCodeLike) { raw = raw.toUpperCase(); input.value = raw; }
+      input.classList.toggle('name-mode', !isCodeLike && raw !== '');
+      if (!raw) {
+        self.resolved = null;
+        nameEl.textContent = '';
+        nameEl.classList.remove('error');
+        setStatus('none');
+        return;
+      }
+      var r = isCodeLike ? resolveCode(raw) : null;
+      if (r) {
+        self.resolved = r;
+        nameEl.textContent = r.name;
+        nameEl.classList.remove('error');
+        setStatus('ok');
+      } else {
+        self.resolved = null;
+        if (isCodeLike && raw.length >= 4) {
+          // Vollständiger ICAO-Code, aber nicht gefunden -> Fehler
+          nameEl.textContent = 'ICAO ‚' + raw + '‘ nicht gefunden.';
+          nameEl.classList.add('error');
+          setStatus('err');
+        } else if (!isCodeLike) {
+          // Namenssuche -> kein Fehler, sondern Hinweis auf die Vorschlagsliste
+          nameEl.textContent = 'Vorschlag aus der Liste wählen …';
+          nameEl.classList.remove('error');
+          setStatus('none');
+        } else {
+          // Unvollständiger Code
+          nameEl.textContent = '';
+          nameEl.classList.remove('error');
+          setStatus('none');
+        }
+      }
+    }
+
+    // Events
+    input.addEventListener('input', function () {
+      var raw = input.value;
+      // ICAO-Code (bis 4 Zeichen, keine Leerzeichen) automatisch großschreiben; Namen so lassen
+      if (/^[A-Za-z0-9]{0,4}$/.test(raw)) {
+        raw = raw.toUpperCase();
+        input.value = raw;
+      }
+      updateResolved();
+      // Vorschlagssuche entprellen (sonst Vollscan über ~44k Airports pro Tastendruck).
+      var rawNow = raw;
+      if (searchTimer) { clearTimeout(searchTimer); }
+      searchTimer = setTimeout(function () {
+        searchTimer = null;
+        renderSug(searchAirports(rawNow, 8), rawNow.trim());
+      }, 90);
+      onChange();
+    });
+
+    input.addEventListener('keydown', function (e) {
+      var open = sugBox.classList.contains('open');
+      if (e.key === 'ArrowDown') {
+        if (!open) { return; }
+        e.preventDefault();
+        setActive(Math.min(self.activeIdx + 1, self.items.length - 1));
+      } else if (e.key === 'ArrowUp') {
+        if (!open) { return; }
+        e.preventDefault();
+        setActive(Math.max(self.activeIdx - 1, 0));
+      } else if (e.key === 'Enter') {
+        if (open && self.activeIdx >= 0) {
+          e.preventDefault();
+          pick(self.items[self.activeIdx]);
+        }
+      } else if (e.key === 'Escape') {
+        closeSug();
+      } else if (e.key === 'Tab') {
+        if (open && self.activeIdx >= 0) {
+          pick(self.items[self.activeIdx]);
+        }
+      }
+    });
+
+    sugBox.addEventListener('mousedown', function (e) {
+      // mousedown statt click, damit es vor blur feuert
+      var row = e.target.closest ? e.target.closest('.suggestion-row') : null;
+      if (!row) { return; }
+      e.preventDefault();
+      var idx = +row.getAttribute('data-idx');
+      if (self.items[idx]) { pick(self.items[idx]); }
+    });
+
+    sugBox.addEventListener('mousemove', function (e) {
+      var row = e.target.closest ? e.target.closest('.suggestion-row') : null;
+      if (!row) { return; }
+      setActive(+row.getAttribute('data-idx'));
+    });
+
+    input.addEventListener('blur', function () {
+      // kurze Verzoegerung, damit ein Klick im Dropdown noch greift
+      blurTimer = setTimeout(function () {
+        blurTimer = null;
+        closeSug();
+        updateResolved();
+        onChange();
+      }, 120);
+    });
+
+    return self;
+  }
+
+  var depAirport = AirportField('dep');
+  var arrAirport = AirportField('arr');
+
+  // --- SegmentedControl-Komponente -----------------------------------------
+  function SegmentedControl(containerId, onSelect) {
+    var box = $(containerId);
+    var opts = box.querySelectorAll('.seg__opt');
+
+    function select(idx, focus) {
+      for (var i = 0; i < opts.length; i++) {
+        var active = (i === idx);
+        opts[i].classList.toggle('is-active', active);
+        opts[i].setAttribute('aria-checked', active ? 'true' : 'false');
+        opts[i].tabIndex = active ? 0 : -1;
+      }
+      if (focus) { opts[idx].focus(); }
+      if (onSelect) { onSelect(opts[idx].getAttribute('data-val')); }
+    }
+
+    for (var i = 0; i < opts.length; i++) {
+      (function (i) {
+        opts[i].addEventListener('click', function () { select(i, false); });
+        opts[i].addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+            e.preventDefault(); select((i + 1) % opts.length, true);
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            e.preventDefault(); select((i - 1 + opts.length) % opts.length, true);
+          }
+        });
+      })(i);
+    }
+    // initial: erstes als aktiv (data-Default im Markup), tabIndex setzen
+    opts[0].tabIndex = 0;
+    for (var j = 1; j < opts.length; j++) { opts[j].tabIndex = -1; }
+
+    return {
+      value: function () {
+        for (var k = 0; k < opts.length; k++) {
+          if (opts[k].classList.contains('is-active')) { return opts[k].getAttribute('data-val'); }
+        }
+        return opts[0].getAttribute('data-val');
+      }
+    };
+  }
+
+  var tzMode = SegmentedControl('tzMode', function () { compute(); });
+  var nightDefCtrl = SegmentedControl('nightDef', function (val) {
+    $('nightHint').textContent = (val === 'civil')
+      ? 'Bürgerliche Dämmerung: Sonne bis 6° unter dem Horizont zählt als Tag.'
+      : 'Sonnenuntergang: Sonne am Horizont (−0,83°, inkl. Refraktion) zählt als Tag.';
+    compute();
+  });
+
+  // --- Theme (Hell / Dunkel / Auto) als durchschaltender Icon-Button -------
+  var THEME_KEY = 'flugzeitenrechner.theme.v1';
+  var themeMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var themePref = 'auto';
+  var THEME_ORDER = ['light', 'dark', 'auto'];
+  var THEME_ICON  = { light: '☀︎', dark: '☾', auto: '◐' };  // ☀︎ ☾ ◐
+  var THEME_NAME  = { light: 'Hell', dark: 'Dunkel', auto: 'Automatisch' };
+  var themeToggle = $('themeToggle');
+  var themeToggleIcon = $('themeToggleIcon');
+
+  function applyResolvedTheme() {
+    var dark = themePref === 'dark' || (themePref !== 'light' && themeMql && themeMql.matches);
+    var t = dark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.style.colorScheme = t;
+  }
+  function nextThemePref() {
+    return THEME_ORDER[(THEME_ORDER.indexOf(themePref) + 1) % THEME_ORDER.length];
+  }
+  function renderThemeToggle() {
+    if (!themeToggle) { return; }
+    themeToggleIcon.textContent = THEME_ICON[themePref];
+    themeToggle.setAttribute('aria-label', 'Farbschema: ' + THEME_NAME[themePref] + ' – klicken für ' + THEME_NAME[nextThemePref()]);
+    themeToggle.setAttribute('title', 'Farbschema: ' + THEME_NAME[themePref]);
+  }
+  function setTheme(pref) {
+    themePref = (pref === 'light' || pref === 'dark') ? pref : 'auto';
+    try { localStorage.setItem(THEME_KEY, themePref); } catch (e) {}
+    applyResolvedTheme();
+    renderThemeToggle();
+  }
+  if (themeMql) {
+    var onSysTheme = function () { if (themePref === 'auto') { applyResolvedTheme(); } };
+    if (themeMql.addEventListener) { themeMql.addEventListener('change', onSysTheme); }
+    else if (themeMql.addListener) { themeMql.addListener(onSysTheme); }   // aelteres Safari
+  }
+  if (themeToggle) {
+    themeToggle.addEventListener('click', function () { setTheme(nextThemePref()); });
+  }
+  (function () {
+    var stored = 'auto';
+    try { stored = localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) {}
+    themePref = (stored === 'light' || stored === 'dark') ? stored : 'auto';
+    applyResolvedTheme();
+    renderThemeToggle();
+  })();
+
+  // --- ResultPanel ----------------------------------------------------------
+  var resultEmpty   = $('resultEmpty');
+  var resultContent = $('resultContent');
+  var banner        = $('banner');
+  var vTotal = $('vTotal'), vDay = $('vDay'), vNight = $('vNight');
+  var mTotal = $('mTotal'), mDay = $('mDay'), mNight = $('mNight');
+  var dnbDay = $('dnbDay'), dnbNight = $('dnbNight'), dnBar = $('dnBar');
+
+  // letztes gueltiges Ergebnis (fuer Import in Summen-Rechner)
+  var lastResult = null;   // { totalMin, dayMin, nightMin, depIcao, arrIcao }
+
+  function showEmpty() {
+    resultEmpty.classList.remove('hide');
+    resultContent.classList.remove('show');
+    lastResult = null;
+    updateImportButton();
+  }
+
+  function showBanner(msg, isWarn) {
+    banner.textContent = msg;
+    banner.classList.add('show');
+    banner.classList.toggle('warn', !!isWarn);
+  }
+  function hideBanner() {
+    banner.classList.remove('show', 'warn');
+    banner.textContent = '';
+  }
+
+  function showError(msg) {
+    // Banner anzeigen, Kennzahlen gedimmt auf --:--
+    resultEmpty.classList.add('hide');
+    resultContent.classList.add('show');
+    showBanner(msg, false);
+    vTotal.textContent = '--:--';
+    vDay.textContent = '--:--';
+    vNight.textContent = '--:--';
+    mTotal.classList.add('dimmed');
+    mDay.classList.add('dimmed');
+    mNight.classList.add('dimmed');
+    dnbDay.style.width = '50%';
+    dnbNight.style.width = '50%';
+    lastResult = null;
+    updateImportButton();
+  }
+
+  function showResult(res, info, warnMsg) {
+    resultEmpty.classList.add('hide');
+    resultContent.classList.add('show');
+    mTotal.classList.remove('dimmed');
+    mDay.classList.remove('dimmed');
+    mNight.classList.remove('dimmed');
+
+    if (warnMsg) { showBanner(warnMsg, true); } else { hideBanner(); }
+
+    // Tag aus Gesamt - Nacht ableiten (gleiche gerundete Werte wie das Logbuch),
+    // damit Tag + Nacht in der Anzeige immer exakt die Gesamtzeit ergeben.
+    var totalR = Math.round(res.totalMin);
+    var nightR = Math.min(totalR, Math.max(0, Math.round(res.nightMin)));
+    var dayR   = totalR - nightR;
+    vTotal.textContent = fmtHHMM(totalR);
+    vDay.textContent   = fmtHHMM(dayR);
+    vNight.textContent = fmtHHMM(nightR);
+
+    var dayPct = totalR > 0 ? (dayR / totalR) * 100 : 0;
+    dnbDay.style.width   = dayPct + '%';
+    dnbNight.style.width = (100 - dayPct) + '%';
+    dnBar.setAttribute('aria-label',
+      'Tag ' + fmtHHMM(dayR) + ' von ' + fmtHHMM(totalR) +
+      ', Nacht ' + fmtHHMM(nightR));
+
+    var dDT = info.depDT, aDT = info.arrDT;
+    lastResult = {
+      type: 'flight',
+      date: dDT.y + '-' + pad2(dDT.mo) + '-' + pad2(dDT.d),
+      depIcao: info.dep.icao, depName: info.dep.name,
+      arrIcao: info.arr.icao, arrName: info.arr.name,
+      depTime: pad2(dDT.h) + ':' + pad2(dDT.mi),
+      arrTime: pad2(aDT.h) + ':' + pad2(aDT.mi),
+      totalMin: Math.round(res.totalMin),
+      nightMin: Math.round(res.nightMin),
+      nightDef: info.nd
+    };
+    updateImportButton();
+  }
+
+  // --- Kernberechnung -------------------------------------------------------
+  // Flughäfen, deren Zeitzone im Lokalzeit-Modus nicht aufgelöst werden konnte
+  // (Ergebnis wäre sonst still um den realen Offset verschoben -> Nutzer warnen).
+  var tzWarnPorts = [];
+  // Flughäfen, deren eingegebene Ortszeit es an dem Datum nicht gibt (Zeitumstellungs-Lücke).
+  var tzGapPorts = [];
+
+  // Bestimmt UTC-ms eines Datum/Zeit-Eingangs je nach Zeitbezug + Flughafen.
+  function toUtcMs(parts, airport) {
+    if (tzMode.value() === 'utc') {
+      return Date.UTC(parts.y, parts.mo - 1, parts.d, parts.h, parts.mi, 0);
+    }
+    // Lokalzeit: IANA-Zone des Flughafens via tzlookup
+    var tz = null;
+    try { tz = tzlookup(airport.lat, airport.lon); } catch (e) { tz = null; }
+    if (!tz) {
+      // Fallback: als UTC interpretieren (sehr selten; tz.js deckt die Welt ab) + Warnung
+      tzWarnPorts.push(airport.icao);
+      return Date.UTC(parts.y, parts.mo - 1, parts.d, parts.h, parts.mi, 0);
+    }
+    var utc = wallTimeToUtcMs(tz, parts.y, parts.mo, parts.d, parts.h, parts.mi);
+    // Lueckenpruefung: gibt es die Ortszeit an diesem Datum? Bei einer Spring-Forward-Luecke
+    // existiert kein gueltiger UTC-Wert; das Ergebnis ist dann um die DST-Stunde verschoben.
+    var guessUtc = Date.UTC(parts.y, parts.mo - 1, parts.d, parts.h, parts.mi, 0);
+    if (utc + getOffsetMs(tz, utc) !== guessUtc) { tzGapPorts.push(airport.icao); }
+    return utc;
+  }
+
+  function compute() {
+    var dep = depAirport.resolved;
+    var arr = arrAirport.resolved;
+    var depDT = parseDateTime($('depDate').value, $('depTime').value);
+    var arrDT = parseDateTime($('arrDate').value, $('arrTime').value);
+
+    // Felder-Validierung zuruecksetzen
+    $('arrTime').classList.remove('invalid');
+
+    // Unvollstaendig -> empty (kein Fehler)
+    if (!dep || !arr || !depDT || !arrDT) {
+      hideBanner();
+      showEmpty();
+      return;
+    }
+
+    tzWarnPorts = [];
+    tzGapPorts = [];
+    var depMs = toUtcMs(depDT, dep);
+    var arrMs = toUtcMs(arrDT, arr);
+
+    var samePort = (dep.icao === arr.icao);
+
+    // Ankunft vor/gleich Abflug
+    if (arrMs <= depMs) {
+      $('arrTime').classList.add('invalid');
+      showError('Ankunft liegt vor dem Abflug. Bitte Zeiten prüfen.');
+      return;
+    }
+
+    var nd = nightDefCtrl.value();
+    var res;
+    try {
+      res = FT.computeFlight({
+        lat1: dep.lat, lon1: dep.lon,
+        lat2: arr.lat, lon2: arr.lon,
+        depMs: depMs, arrMs: arrMs,
+        nightDef: nd, stepSec: 60
+      });
+    } catch (e) {
+      showError('Berechnung fehlgeschlagen: ' + e.message);
+      return;
+    }
+
+    var warnMsg = null;
+    if (samePort) {
+      warnMsg = 'Abflug und Ziel sind identisch.';
+    } else if (res.warnings && res.warnings.length) {
+      warnMsg = 'Antipodische Endpunkte: Die Grosskreis-Route ist nicht eindeutig.';
+    }
+    if (tzWarnPorts.length) {
+      var tzm = 'Zeitzone für ' + tzWarnPorts.join(', ') +
+                ' unbekannt – Zeit als UTC interpretiert.';
+      warnMsg = warnMsg ? (warnMsg + ' ' + tzm) : tzm;
+    }
+    if (tzGapPorts.length) {
+      var gapm = 'Ortszeit für ' + tzGapPorts.join(', ') +
+                 ' existiert an diesem Datum nicht (Zeitumstellung).';
+      warnMsg = warnMsg ? (warnMsg + ' ' + gapm) : gapm;
+    }
+
+    showResult(res, { dep: dep, arr: arr, depDT: depDT, arrDT: arrDT, nd: nd }, warnMsg);
+  }
+
+  // Debounce fuer Texteingaben (250 ms); Picker/Segmented sofort.
+  var debTimer = null;
+  function computeDebounced() {
+    if (debTimer) { clearTimeout(debTimer); }
+    debTimer = setTimeout(compute, 250);
+  }
+  function onChange() { computeDebounced(); }
+
+  // Datum/Zeit: Auswahl (change) sofort; Live-Tippen (input) entprellt -> kein Doppel-Compute.
+  ['depDate', 'depTime', 'arrDate', 'arrTime'].forEach(function (id) {
+    $(id).addEventListener('change', compute);
+    $(id).addEventListener('input', computeDebounced);
+  });
+
+  /* =========================================================================
+     B) Logbuch (persistent: localStorage + Export/Import JSON & CSV)
+     ========================================================================= */
+  var LB_KEY = 'flugzeitenrechner.logbook.v1';
+  var lbEntries = [];
+  var lbSeq = 0;
+
+  var lbList       = $('lbList');
+  var lbEmpty      = $('lbEmpty');
+  var lbOverlay    = $('lbOverlay');
+  var lbModal      = $('lbModal');
+  var lbFile       = $('lbFile');
+  var lbSaveError  = $('lbSaveError');
+  var toLogbookBtn = $('toLogbook');
+
+  function lbUid() { return 'e' + Date.now().toString(36) + '_' + (lbSeq++); }
+
+  // "HH:MM" / "H:MM" / "NN" -> Minuten (>=0) oder null bei ungueltig
+  function parseHHMM(str) {
+    if (str == null) { return null; }
+    var s = String(str).trim();
+    if (s === '') { return 0; }
+    var parts = s.split(':');
+    var h = parseInt(parts[0], 10);
+    var m = parts.length > 1 ? parseInt(parts[1], 10) : 0;
+    if (isNaN(h) || h < 0) { return null; }
+    if (isNaN(m) || m < 0) { m = 0; }
+    if (m > 59) { m = 59; }
+    return h * 60 + m;
+  }
+
+  function lbLookupName(icao) {
+    if (!icao) { return ''; }
+    var r = AIRPORTS[icao];
+    return r ? r[2] : '';
+  }
+
+  // --- Persistenz ---
+  function lbSave() {
+    try {
+      localStorage.setItem(LB_KEY, JSON.stringify({ version: 1, entries: lbEntries }));
+      if (lbSaveError) { lbSaveError.classList.remove('show'); lbSaveError.textContent = ''; }
+    } catch (e) {
+      // Speichern fehlgeschlagen (Quota voll oder localStorage gesperrt, z. B. privater Modus):
+      // Nutzer warnen statt still zu verwerfen – sonst gehen Eintraege beim Reload verloren.
+      if (lbSaveError) {
+        lbSaveError.textContent = 'Konnte nicht lokal speichern (Speicher voll oder Browser-Einschränkung). '
+          + 'Einträge bleiben nur in dieser Sitzung – bitte über „Export JSON“ sichern.';
+        lbSaveError.classList.add('show');
+      }
+    }
+  }
+  function lbLoad() {
+    var raw = null;
+    try { raw = localStorage.getItem(LB_KEY); } catch (e) { raw = null; }
+    if (!raw) { lbEntries = []; return; }
+    try {
+      var data = JSON.parse(raw);
+      lbEntries = (data && Array.isArray(data.entries)) ? data.entries.map(lbNormalize) : [];
+    } catch (e) { lbEntries = []; }
+  }
+
+  // Eintrag in ein vollstaendiges, sicheres Format bringen
+  function lbNormalize(e) {
+    e = e || {};
+    var MAX_MIN = 9999 * 60;   // Obergrenze pro Eintrag (Stunden-Limit des Rechners)
+    function s(v, n) { return (v == null ? '' : String(v)).slice(0, n); }
+    function num(v, max) { return Math.min(max, Math.max(0, parseInt(v, 10) || 0)); }
+    var total = Math.min(MAX_MIN, Math.max(0, Math.round(+e.totalMin || 0)));
+    var night = Math.min(MAX_MIN, Math.max(0, Math.round(+e.nightMin || 0)));
+    if (night > total) { night = total; }
+    return {
+      id: e.id || lbUid(),
+      type: e.type === 'manual' ? 'manual' : 'flight',
+      date: s(e.date, 10),
+      depIcao: s(e.depIcao, 8), depName: s(e.depName, 120),
+      arrIcao: s(e.arrIcao, 8), arrName: s(e.arrName, 120),
+      depTime: s(e.depTime, 5), arrTime: s(e.arrTime, 5),
+      totalMin: total, nightMin: night,
+      aircraft: s(e.aircraft, 40), registration: s(e.registration, 40),
+      ldgDay: num(e.ldgDay, 99999), ldgNight: num(e.ldgNight, 99999),
+      remark: s(e.remark, 500)
+    };
+  }
+
+  // --- Rendering ---
+  function lbRender() {
+    lbList.innerHTML = '';
+    if (!lbEntries.length) {
+      lbEmpty.style.display = '';
+    } else {
+      lbEmpty.style.display = 'none';
+      for (var i = 0; i < lbEntries.length; i++) {
+        lbList.appendChild(lbItemEl(lbEntries[i]));
+      }
+    }
+    lbRenderTotals();
+  }
+
+  function lbItemEl(e) {
+    var dayMin = e.totalMin - e.nightMin;
+    var el = document.createElement('div');
+    el.className = 'lb-item';
+    var route = (e.depIcao || e.arrIcao)
+      ? (escapeHtml(e.depIcao || '?') + ' → ' + escapeHtml(e.arrIcao || '?'))
+      : '';
+    var badge = e.type === 'manual'
+      ? '<span class="lb-badge manual">manuell</span>'
+      : '<span class="lb-badge">Flug</span>';
+    var l1 = badge
+      + (e.date ? '<span>' + escapeHtml(e.date) + '</span>' : '')
+      + (route ? '<span class="lb-item-route">' + route + '</span>' : '');
+    var l2 = [];
+    if (e.depTime || e.arrTime) { l2.push(escapeHtml((e.depTime || '--:--') + '–' + (e.arrTime || '--:--'))); }
+    if (e.aircraft) { l2.push(escapeHtml(e.aircraft)); }
+    if (e.registration) { l2.push(escapeHtml(e.registration)); }
+    if (e.ldgDay || e.ldgNight) { l2.push('Ldg ' + e.ldgDay + '/' + e.ldgNight); }
+    if (e.remark) { l2.push(escapeHtml(e.remark)); }
+    el.innerHTML =
+        '<div class="lb-item-main">'
+      +   '<div class="lb-item-l1">' + l1 + '</div>'
+      +   (l2.length ? '<div class="lb-item-l2">' + l2.join(' · ') + '</div>' : '')
+      + '</div>'
+      + '<div class="lb-item-times">'
+      +   '<div class="t-total num">' + fmtHHMM(e.totalMin) + '</div>'
+      +   '<div class="t-dn num">T ' + fmtHHMM(dayMin) + ' / N ' + fmtHHMM(e.nightMin) + '</div>'
+      + '</div>'
+      + '<div class="lb-item-actions">'
+      +   '<button type="button" class="lb-icon-btn edit" title="Bearbeiten" aria-label="Bearbeiten">✎</button>'
+      +   '<button type="button" class="lb-icon-btn del" title="Loeschen" aria-label="Loeschen">✖</button>'
+      + '</div>';
+    el.querySelector('.edit').addEventListener('click', function () { lbOpenForm(e); });
+    el.querySelector('.del').addEventListener('click', function () {
+      lbConfirm('Eintrag loeschen?', 'Diesen Eintrag wirklich entfernen?', [
+        { label: 'Abbrechen', value: 'cancel' },
+        { label: 'Loeschen', value: 'ok', kind: 'danger' }
+      ], function (v) { if (v === 'ok') { lbDelete(e.id); } });
+    });
+    return el;
+  }
+
+  function lbRenderTotals() {
+    var t = 0, n = 0, ld = 0, ln = 0;
+    for (var i = 0; i < lbEntries.length; i++) {
+      t += lbEntries[i].totalMin; n += lbEntries[i].nightMin;
+      ld += lbEntries[i].ldgDay; ln += lbEntries[i].ldgNight;
+    }
+    $('lbTotTotal').textContent = fmtHHMM(t);
+    $('lbTotDay').textContent   = fmtHHMM(t - n);
+    $('lbTotNight').textContent = fmtHHMM(n);
+    $('lbTotLdg').textContent   = ld + ' / ' + ln;
+  }
+
+  // --- CRUD ---
+  function lbUpsert(entry) {
+    var idx = -1;
+    for (var k = 0; k < lbEntries.length; k++) { if (lbEntries[k].id === entry.id) { idx = k; break; } }
+    if (idx >= 0) { lbEntries[idx] = entry; } else { lbEntries.push(entry); }
+    lbSave(); lbRender();
+  }
+  function lbDelete(id) {
+    lbEntries = lbEntries.filter(function (e) { return e.id !== id; });
+    lbSave(); lbRender();
+  }
+
+  // --- Modal ---
+  var lbLastFocus = null;
+  function lbOpenModal() { lbLastFocus = document.activeElement; lbOverlay.hidden = false; }
+  function lbCloseModal() {
+    lbOverlay.hidden = true; lbModal.innerHTML = '';
+    if (lbLastFocus && lbLastFocus.focus) { lbLastFocus.focus(); }
+  }
+  lbOverlay.addEventListener('click', function (e) { if (e.target === lbOverlay) { lbCloseModal(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lbOverlay.hidden) { lbCloseModal(); } });
+  // Fokus-Falle: Tab/Shift+Tab bleiben im Modal (aria-modal soll den Hintergrund sperren).
+  lbOverlay.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || lbOverlay.hidden) { return; }
+    var f = lbModal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    var list = [];
+    for (var i = 0; i < f.length; i++) { if (f[i].offsetParent !== null) { list.push(f[i]); } }
+    if (!list.length) { return; }
+    var first = list[0], last = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  function lbField(label, id, value, attrs, cls) {
+    attrs = attrs || {};
+    return '<div class="lb-field ' + (cls || '') + '">'
+      + '<label for="' + id + '">' + label + '</label>'
+      + '<input class="lb-input ' + (attrs.num ? 'num' : '') + '" id="' + id + '" '
+      + 'type="' + (attrs.type || 'text') + '" '
+      + (attrs.ph ? 'placeholder="' + attrs.ph + '" ' : '')
+      + (attrs.inputmode ? 'inputmode="' + attrs.inputmode + '" ' : '')
+      + 'value="' + escapeHtml(value == null ? '' : String(value)) + '">'
+      + '</div>';
+  }
+
+  // entry gesetzt -> Bearbeiten; sonst neuer Eintrag (prefill=Flug aus Rechner, sonst manuell)
+  function lbOpenForm(entry, prefill) {
+    var e = entry ? entry : (prefill || {});
+    var isEdit = !!entry;
+    lbModal.innerHTML =
+        '<h3 id="lbModalTitle">' + (isEdit ? 'Eintrag bearbeiten' : 'Neuer Eintrag') + '</h3>'
+      + '<div class="lb-form">'
+      +   lbField('Datum', 'f_date', e.date, { type: 'date' }, 'full')
+      +   lbField('Abflug (ICAO)', 'f_dep', e.depIcao, { ph: 'z. B. EDDF' })
+      +   lbField('Ziel (ICAO)', 'f_arr', e.arrIcao, { ph: 'z. B. KJFK' })
+      +   lbField('Abflugzeit', 'f_dept', e.depTime, { type: 'time' })
+      +   lbField('Ankunftszeit', 'f_arrt', e.arrTime, { type: 'time' })
+      +   lbField('Gesamt (HH:MM)', 'f_total', e.totalMin != null ? fmtHHMM(e.totalMin) : '', { num: true, ph: '00:00', inputmode: 'numeric' })
+      +   lbField('davon Nacht (HH:MM)', 'f_night', e.nightMin != null ? fmtHHMM(e.nightMin) : '', { num: true, ph: '00:00', inputmode: 'numeric' })
+      +   lbField('Flugzeugmuster', 'f_ac', e.aircraft, { ph: 'z. B. C172' })
+      +   lbField('Kennzeichen', 'f_reg', e.registration, { ph: 'z. B. D-EXYZ' })
+      +   lbField('Landungen Tag', 'f_ldgd', e.ldgDay, { num: true, type: 'number', inputmode: 'numeric' })
+      +   lbField('Landungen Nacht', 'f_ldgn', e.ldgNight, { num: true, type: 'number', inputmode: 'numeric' })
+      +   lbField('Bemerkung', 'f_rem', e.remark, { ph: 'z. B. Übertrag Seite 12' }, 'full')
+      + '</div>'
+      + '<p class="lb-modal-msg" id="lbFormErr" style="display:none;color:var(--red)"></p>'
+      + '<div class="lb-modal-actions">'
+      +   '<button type="button" class="lb-btn" id="lbCancel">Abbrechen</button>'
+      +   '<button type="button" class="lb-btn lb-btn-primary" id="lbSave">Speichern</button>'
+      + '</div>';
+    lbOpenModal();
+    $('lbCancel').addEventListener('click', lbCloseModal);
+    $('lbSave').addEventListener('click', function () {
+      var total = parseHHMM($('f_total').value);
+      var night = parseHHMM($('f_night').value);
+      var err = $('lbFormErr');
+      if (total == null) { err.textContent = 'Gesamtzeit ungueltig (Format HH:MM).'; err.style.display = ''; return; }
+      if (night == null) { night = 0; }
+      if (night > total) { err.textContent = 'Nachtzeit darf nicht groesser als die Gesamtzeit sein.'; err.style.display = ''; return; }
+      var depIcao = $('f_dep').value.trim().toUpperCase();
+      var arrIcao = $('f_arr').value.trim().toUpperCase();
+      lbUpsert(lbNormalize({
+        id: isEdit ? e.id : lbUid(),
+        type: isEdit ? e.type : (prefill ? 'flight' : 'manual'),
+        date: $('f_date').value,
+        depIcao: depIcao, depName: lbLookupName(depIcao) || e.depName || '',
+        arrIcao: arrIcao, arrName: lbLookupName(arrIcao) || e.arrName || '',
+        depTime: $('f_dept').value, arrTime: $('f_arrt').value,
+        totalMin: total, nightMin: night,
+        aircraft: $('f_ac').value.trim(), registration: $('f_reg').value.trim(),
+        ldgDay: $('f_ldgd').value, ldgNight: $('f_ldgn').value,
+        remark: $('f_rem').value.trim()
+      }));
+      lbCloseModal();
+    });
+    var first = $('f_date'); if (first && first.focus) { first.focus(); }
+  }
+
+  // generischer Bestaetigungs-/Auswahl-Dialog
+  function lbConfirm(title, msg, buttons, cb) {
+    var html = '<h3 id="lbModalTitle">' + escapeHtml(title) + '</h3>'
+      + '<p class="lb-modal-msg">' + escapeHtml(msg) + '</p>'
+      + '<div class="lb-modal-actions">';
+    for (var i = 0; i < buttons.length; i++) {
+      var k = buttons[i].kind === 'danger' ? 'lb-btn-danger' : (buttons[i].kind === 'primary' ? 'lb-btn-primary' : '');
+      html += '<button type="button" class="lb-btn ' + k + '" data-val="' + buttons[i].value + '">' + escapeHtml(buttons[i].label) + '</button>';
+    }
+    html += '</div>';
+    lbModal.innerHTML = html;
+    lbOpenModal();
+    var btns = lbModal.querySelectorAll('button[data-val]');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener('click', function () {
+        var v = this.getAttribute('data-val'); lbCloseModal(); if (cb) { cb(v); }
+      });
+    }
+  }
+
+  // --- Download / Export / Import ---
+  function lbDownload(filename, text, mime) {
+    var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function lbTodayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function lbExportJson() {
+    var data = { app: 'Flugzeitenrechner', version: 1, exportedAt: new Date().toISOString(), entries: lbEntries };
+    lbDownload('flugbuch-' + lbTodayStr() + '.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+  }
+  function csvCell(v) {
+    var s = (v == null) ? '' : String(v);
+    // CSV-Formel-Injection verhindern: fuehrende = + - @ (auch Tab/CR/LF) als Text neutralisieren.
+    if (/^[=+\-@\t\r\n]/.test(s)) { s = "'" + s; }
+    if (/[";\n\r]/.test(s)) { s = '"' + s.replace(/"/g, '""') + '"'; }
+    return s;
+  }
+  function lbExportCsv() {
+    var cols = ['Datum', 'Typ', 'Abflug', 'Abflug-Name', 'Ziel', 'Ziel-Name', 'Abflugzeit', 'Ankunftszeit',
+                'Gesamt', 'Tag', 'Nacht', 'Muster', 'Kennzeichen', 'Ldg Tag', 'Ldg Nacht', 'Bemerkung'];
+    var lines = [cols.join(';')];
+    for (var i = 0; i < lbEntries.length; i++) {
+      var e = lbEntries[i];
+      lines.push([
+        e.date, e.type, e.depIcao, e.depName, e.arrIcao, e.arrName, e.depTime, e.arrTime,
+        fmtHHMM(e.totalMin), fmtHHMM(e.totalMin - e.nightMin), fmtHHMM(e.nightMin),
+        e.aircraft, e.registration, e.ldgDay, e.ldgNight, e.remark
+      ].map(csvCell).join(';'));
+    }
+    // BOM fuer korrektes UTF-8 in Excel; CRLF-Zeilenenden
+    lbDownload('flugbuch-' + lbTodayStr() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  }
+  function lbImportFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(reader.result); }
+      catch (err) { lbConfirm('Import fehlgeschlagen', 'Die Datei ist kein gueltiges JSON.', [{ label: 'OK', value: 'ok', kind: 'primary' }]); return; }
+      var arr = (data && Array.isArray(data.entries)) ? data.entries : (Array.isArray(data) ? data : null);
+      if (!arr) { lbConfirm('Import fehlgeschlagen', 'Keine Eintraege in der Datei gefunden.', [{ label: 'OK', value: 'ok', kind: 'primary' }]); return; }
+      // Frische IDs vergeben, damit ein erneuter Import (Anhaengen) keine ID-Kollisionen
+      // mit bestehenden Eintraegen erzeugt – sonst traefe Bearbeiten/Loeschen die falsche Zeile.
+      var imported = arr.map(function (e) {
+        var n = lbNormalize(e);
+        n.id = lbUid();
+        return n;
+      });
+      lbConfirm('Import: ' + imported.length + ' Eintraege', 'Bestehende Eintraege ersetzen oder die neuen anhaengen?', [
+        { label: 'Abbrechen', value: 'cancel' },
+        { label: 'Anhaengen', value: 'append' },
+        { label: 'Ersetzen', value: 'replace', kind: 'danger' }
+      ], function (v) {
+        if (v === 'replace') { lbEntries = imported; lbSave(); lbRender(); }
+        else if (v === 'append') { lbEntries = lbEntries.concat(imported); lbSave(); lbRender(); }
+      });
+    };
+    reader.onerror = function () { lbConfirm('Import fehlgeschlagen', 'Datei konnte nicht gelesen werden.', [{ label: 'OK', value: 'ok', kind: 'primary' }]); };
+    reader.readAsText(file);
+  }
+
+  // --- "Ins Logbuch uebernehmen" (aus dem Flugrechner) ---
+  function updateImportButton() {
+    if (!toLogbookBtn) { return; }
+    toLogbookBtn.disabled = !(lastResult && lastResult.totalMin > 0);
+  }
+  if (toLogbookBtn) {
+    toLogbookBtn.addEventListener('click', function () {
+      if (!lastResult) { return; }
+      lbOpenForm(null, {
+        type: 'flight', date: lastResult.date,
+        depIcao: lastResult.depIcao, depName: lastResult.depName,
+        arrIcao: lastResult.arrIcao, arrName: lastResult.arrName,
+        depTime: lastResult.depTime, arrTime: lastResult.arrTime,
+        totalMin: lastResult.totalMin, nightMin: lastResult.nightMin
+      });
+    });
+  }
+
+  // Toolbar
+  $('lbAddManual').addEventListener('click', function () { lbOpenForm(null, null); });
+  $('lbExportJson').addEventListener('click', lbExportJson);
+  $('lbExportCsv').addEventListener('click', lbExportCsv);
+  $('lbImport').addEventListener('click', function () { lbFile.value = ''; lbFile.click(); });
+  lbFile.addEventListener('change', function () { if (lbFile.files && lbFile.files[0]) { lbImportFile(lbFile.files[0]); } });
+  $('lbClear').addEventListener('click', function () {
+    if (!lbEntries.length) { return; }
+    lbConfirm('Alles loeschen?', 'Wirklich ALLE ' + lbEntries.length + ' Eintraege loeschen? Tipp: vorher exportieren.', [
+      { label: 'Abbrechen', value: 'cancel' },
+      { label: 'Alles loeschen', value: 'ok', kind: 'danger' }
+    ], function (v) { if (v === 'ok') { lbEntries = []; lbSave(); lbRender(); } });
+  });
+
+  function lbInit() { lbLoad(); lbRender(); }
+
+  /* =========================================================================
+     Init / Defaults
+     ========================================================================= */
+  function init() {
+    // 6.3 Defaults: beide Datumsfelder auf heute
+    var now = new Date();
+    var todayStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+    $('depDate').value = todayStr;
+    $('arrDate').value = todayStr;
+    // Uhrzeit leer lassen (Nutzer setzt aktiv)
+
+    // Logbuch laden und anzeigen
+    lbInit();
+
+    // Desktop-Autofokus aufs Abflug-Feld (nicht auf Touch, um Tastatur nicht aufzudraengen)
+    var isTouch = ('ontouchstart' in window) ||
+                  (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+    if (!isTouch) { $('depIcao').focus(); }
+
+    showEmpty();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
